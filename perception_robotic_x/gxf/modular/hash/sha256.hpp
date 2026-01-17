@@ -1,0 +1,64 @@
+
+#pragma once
+
+#include <array>
+
+#include "common/fixed_string.hpp"
+#include "common/span.hpp"
+#include "gxf/core/expected.hpp"
+
+namespace perception {
+namespace isaac {
+
+
+class SHA256 {
+ public:
+  static constexpr size_t HASH_LENGTH = 32;
+  using Result = std::array<byte, HASH_LENGTH>;
+  using String = FixedString<HASH_LENGTH * 2>;
+
+  static gxf::Expected<Result> Hash(const Span<const byte> data);
+  static gxf::Expected<String> Hash(const Span<const char> data);
+
+  SHA256() : context_{}, hash_{} { Initialize(context_); }
+
+  /// Reset hasher to be fed again
+  void reset() { Initialize(context_); }
+
+  /// Hash a given array
+  gxf::Expected<void> hashData(const Span<const byte> data) { return Update(context_, data); }
+
+  /// Finalize computation of the hash, i.e. make solution available through `hash()`
+  gxf::Expected<void> finalize() {
+    return Finalize(context_)
+        .map([&](Result result) {
+          hash_ = result;
+          return gxf::Success;
+        });
+  }
+
+  /// Return hashed result
+  const Result& hash() const { return hash_; }
+  /// Return base64 encoding of the hash
+  gxf::Expected<String> toString() const { return ToString(hash_); }
+
+ private:
+  struct SHA256_CTX {
+    uint8_t data[64];
+    uint32_t datalen;
+    uint32_t bitlen[2];
+    uint32_t state[8];
+  };
+
+  static void Initialize(SHA256_CTX& ctx);
+  static gxf::Expected<void> Update(SHA256_CTX& ctx, const Span<const byte> data);
+  static gxf::Expected<void> Transform(SHA256_CTX& ctx, const Span<const byte> data);
+  static gxf::Expected<Result> Finalize(SHA256_CTX& ctx);
+  static gxf::Expected<String> ToString(const Result& hash);
+
+  SHA256_CTX context_;
+  Result hash_;
+};
+
+}  // namespace isaac
+}  // namespace perception

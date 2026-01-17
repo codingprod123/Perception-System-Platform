@@ -1,0 +1,8 @@
+# Ignore all pycache files
+**/__pycache__/**
+
+# Ignore TensorRT plan files
+*.plan
+*.engine
+# SpecStory explanation file
+.specstory/.what-is-this.md
